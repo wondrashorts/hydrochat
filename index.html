@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HydroChat — Gemini 4 Hydrogen</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0D0D0D; --gold:#FFC81A; --paper:#fffdf2; --cream:#F5E9C8;
+    --navy:#0B2A4A; --navy2:#081F38; --red:#C81F1E; --maroon:#941C34;
+    --blue:#2B6CB0; --green:#22B14C;
+  }
+  body.dark{
+    --ink:#F5F0E1; --paper:#16222E; --cream:#22303E; --navy:#1E3A5C; --navy2:#0B2A4A; --gold:#C9A227;
+    color-scheme:dark;
+    background-image:radial-gradient(rgba(255,255,255,.07) 1.2px, transparent 1.3px), radial-gradient(rgba(255,200,26,.10) 1.2px, transparent 1.3px);
+  }
+  body.dark .head-status, body.dark .muted, body.dark .msg small, body.dark footer{color:#9AA7B4;}
+  body.dark .btn-gold, body.dark .msg.user, body.dark .avatar .plus{color:#0D0D0D;}
+  body.dark .avatar{background:var(--gold);}
+  body.dark .avatar svg{fill:#0D0D0D;}
+  body.dark .keyrow input::placeholder, body.dark .composer input::placeholder{color:#9AA7B4;}
+  body.dark .ok{background:#1B8A3C;}
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+    color:var(--ink); color-scheme:light;
+    background-color:var(--paper);
+    background-image:radial-gradient(#0b2a4a22 1.2px, transparent 1.3px), radial-gradient(#c81f1e18 1.2px, transparent 1.3px);
+    background-size:22px 22px, 22px 22px;
+    background-position:0 0, 11px 11px;
+    min-height:100vh;
+  }
+  .wrap{max-width:520px; margin:0 auto; padding:14px 14px 28px;}
+  header{
+    position:sticky; top:0; z-index:20;
+    background:transparent; border:none; box-shadow:none;
+    padding:12px 14px 10px; color:var(--ink);
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .head-actions{position:absolute; right:12px; top:12px; display:flex; gap:8px;}
+  .btn-icon{background:transparent; border:2px solid var(--ink); color:var(--ink); border-radius:8px; width:34px; height:30px; font-size:16px; line-height:1; cursor:pointer;}
+  .btn-burger{background:transparent; border:2px solid var(--ink); color:var(--ink); border-radius:8px; width:34px; height:30px; font-size:16px; line-height:1; cursor:pointer;}
+  .avatar{position:relative; width:64px; height:64px; border-radius:50%; background:var(--navy2); display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; flex:none;}
+  .avatar img{width:100%; height:100%; object-fit:cover; display:block;}
+  .avatar .plus{position:absolute; right:0; bottom:0; width:22px; height:22px; border-radius:50%; background:var(--gold); border:2px solid var(--ink); color:var(--ink); font-weight:800; font-size:14px; line-height:18px; text-align:center;}
+  .head-name{color:var(--ink); font-weight:800; font-size:16px; margin-top:8px;}
+  .head-status{color:#5c5648; font-size:12px; font-weight:700;}
+  header p{font-size:13px; color:#cfe0f2; margin-top:2px; font-weight:700;}
+  .err{display:none; margin-top:12px; background:var(--red); color:#fff; border:3px solid var(--ink); border-radius:10px; padding:9px 12px; font-weight:700; box-shadow:3px 3px 0 var(--ink);}
+  .expand-panel{display:none; margin-top:10px; background:var(--cream); border:3px solid var(--ink); border-radius:12px; padding:12px; box-shadow:3px 3px 0 var(--ink);}
+  .expand-panel.show{display:block;}
+  .expand-panel .row{display:flex; gap:8px; margin-top:10px;}
+  .card{
+    background:var(--paper); border:3px solid var(--ink); border-radius:16px;
+    padding:20px; box-shadow:6px 6px 0 var(--ink); margin-top:16px;
+  }
+  .card h2{font-weight:800; font-size:22px; letter-spacing:0; margin-bottom:6px;}
+  .card p{font-size:15px; line-height:1.45;}
+  .muted{color:#5c5648; font-size:13px;}
+  .btn-gold{
+    display:block; width:100%; font-weight:800; font-size:20px; letter-spacing:1px;
+    background:var(--gold); color:var(--ink); border:3px solid var(--ink); border-radius:12px;
+    padding:12px 0 10px; box-shadow:4px 4px 0 var(--ink); cursor:pointer; margin-top:14px;
+  }
+  .btn-gold:active{transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink);}
+  .keyrow{display:flex; gap:8px; margin-top:14px;}
+  .keyrow input{
+    flex:1; font:inherit; font-weight:700; padding:11px 12px; border:3px solid var(--ink);
+    border-radius:12px; background:var(--paper); color:var(--ink); min-width:0;
+  }
+  .keyrow input::placeholder{color:#8a8d89; font-weight:400;}
+  .btn-mini{
+    font-weight:800; font-size:15px; letter-spacing:0; background:var(--paper); color:var(--ink);
+    border:3px solid var(--ink); border-radius:12px; padding:8px 14px; box-shadow:3px 3px 0 var(--ink); cursor:pointer; white-space:nowrap;
+  }
+  .btn-mini:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink);}
+  .btn-mini:disabled{opacity:.5; cursor:default;}
+  .btn-gold-mini{background:var(--gold);}
+  .steps{margin-top:16px; display:grid; gap:8px;}
+  .step{display:flex; gap:10px; align-items:flex-start; background:var(--cream); border:2px solid var(--ink); border-radius:10px; padding:9px 11px; font-size:14px; font-weight:700;}
+  .step b{font-weight:800; font-size:15px; background:var(--navy); color:var(--gold); border:2px solid var(--ink); border-radius:8px; padding:2px 9px; line-height:1.5;}
+  .ok{display:none; margin-top:12px; background:var(--green); color:#fff; border:3px solid var(--ink); border-radius:10px; padding:9px 12px; font-weight:700; box-shadow:3px 3px 0 var(--ink);}
+  /* chat — tanpa bingkai kartu di sekeliling area chat */
+  #screenChat{padding:16px 2px 100px;}
+  .msgs{display:flex; flex-direction:column; gap:10px; margin-top:6px; min-height:220px;}
+  .msg{max-width:88%; padding:10px 12px; border:3px solid var(--ink); border-radius:12px; font-size:15px; line-height:1.45; box-shadow:3px 3px 0 var(--ink); scroll-margin-bottom:120px;}
+  .msg.user{align-self:flex-end; background:var(--gold);}
+  .msg.ai{align-self:flex-start; background:var(--paper);}
+  .msg small{display:block; font-size:11px; color:#5c5648; margin-bottom:2px; font-weight:700;}
+  .msg-body{overflow-wrap:break-word;}
+  .msg-body p{margin:0 0 8px;}
+  .msg-body p:last-child{margin-bottom:0;}
+  .msg-body pre{background:var(--cream); border:2px solid var(--ink); border-radius:10px; padding:10px; overflow-x:auto; font-size:12px; line-height:1.4; margin:8px 0;}
+  .msg-body code{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; background:var(--cream); padding:1px 5px; border-radius:6px;}
+  .msg-body pre code{background:none; padding:0;}
+  .msg-body ul{margin:0 0 8px 18px;}
+  .msg-actions{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+  .msg-actions button{font:inherit; font-size:12px; font-weight:700; background:var(--paper); color:var(--ink); border:2px solid var(--ink); border-radius:8px; padding:3px 9px; cursor:pointer; box-shadow:2px 2px 0 var(--ink);}
+  .msg-actions button:active{transform:translate(1px,1px); box-shadow:1px 1px 0 var(--ink);}
+  .file-names{font-size:12px; font-weight:700; margin-top:6px; opacity:.85; overflow-wrap:break-word;}
+  .composer-wrap{position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(492px, calc(100% - 28px)); z-index:15; background:transparent; border:none; padding:10px 10px calc(12px + env(safe-area-inset-bottom));}
+  .composer{display:flex; gap:8px; margin-top:14px;}
+  .composer input{flex:1; font:inherit; padding:11px 12px; border:3px solid var(--ink); border-radius:12px; background:var(--paper); color:var(--ink); min-width:0;}
+  .composer input::placeholder{color:#8a8d89;}
+  .composer button{font-weight:800; font-size:15px; letter-spacing:0; background:var(--navy); color:var(--gold); border:3px solid var(--ink); border-radius:12px; padding:8px 16px; box-shadow:3px 3px 0 var(--ink); cursor:pointer;}
+  .composer button:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink);}
+  .btn-plus{font-weight:800; font-size:22px; background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:12px; width:46px; min-width:46px; box-shadow:3px 3px 0 var(--ink); cursor:pointer;}
+  .btn-plus:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink);}
+  .attach-menu{display:none; gap:8px; margin:0 0 10px;}
+  .attach-menu.show{display:flex;}
+  .attach-chip{display:none; align-items:center; gap:8px; margin:0 0 10px; background:var(--cream); border:2px solid var(--ink); border-radius:10px; padding:7px 10px; font-size:13px; font-weight:700;}
+  .attach-chip.show{display:flex;}
+  .attach-chip span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .attach-chip button{background:none; border:none; font-weight:800; font-size:15px; cursor:pointer; color:var(--red);}
+  .history{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+  .chip{font-size:13px; font-weight:700; background:var(--paper); border:2px solid var(--ink); border-radius:999px; padding:4px 12px; cursor:pointer; box-shadow:2px 2px 0 var(--ink);}
+  /* panel preview animasi (motion grafik) */
+  .anim-panel{margin-top:10px; background:var(--cream); border:3px solid var(--ink); border-radius:12px; padding:10px; box-shadow:3px 3px 0 var(--ink);}
+  .anim-title{font-weight:800; font-size:14px; margin-bottom:8px;}
+  .anim-frame{border:2px solid var(--ink); border-radius:10px; overflow:hidden; background:#000; aspect-ratio:16/9;}
+  .anim-frame iframe{width:100%; height:100%; border:0; display:block; background:#000;}
+  .anim-row{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .anim-status{font-size:13px; font-weight:700; margin-top:8px; min-height:18px; overflow-wrap:break-word;}
+  .hidden{display:none !important;}
+  footer{margin-top:18px; text-align:center; font-size:12px; color:#5c5648; font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="head-actions">
+      <button class="btn-icon" id="darkToggle" title="Mode gelap">☾</button>
+      <button class="btn-burger" id="burgerBtn" title="Setup">☰</button>
+    </div>
+    <div class="avatar" id="avatarBox" title="Ketuk untuk ganti foto">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="#FFC81A"><path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0C19 10 12 2 12 2Z"/></svg>
+      <span class="plus">+</span>
+    </div>
+    <div class="head-name">Hydrogen</div>
+    <div class="head-status">Gemini 4 Hydrogen</div>
+    <input type="file" id="avatarInput" accept="image/*" class="hidden">
+  </header>
+  <div class="expand-panel" id="expandPanel">
+    <p style="font-size:14px">Key aktif: <b id="keyState2">belum dipasang</b></p>
+    <div class="row">
+      <button class="btn-mini" id="changeKeyBtn">Ganti Key</button>
+      <button class="btn-mini" id="clearKeyBtn">Hapus Key</button>
+    </div>
+  </div>
+
+  <!-- SETUP -->
+  <section class="card" id="screenSetup">
+    <h2>Siapkan Modelmu</h2>
+    <p>Tekan <b>Buat Model</b>, bikin API key di AI Studio, terus tempel di kolom bawah. Beres — langsung chat.</p>
+    <button class="btn-gold" id="makeModelBtn">★ BUAT MODEL ★</button>
+    <div class="keyrow">
+      <input id="keyInput" type="text" placeholder="AIza••••••••••••••••••••" autocomplete="off" spellcheck="false">
+      <button class="btn-mini" id="pasteKeyBtn">TEMPEL</button>
+    </div>
+    <div class="ok" id="okBox">✓ Key tersimpan di browser kamu. Lanjut ke Chat!</div>
+    <div class="err" id="errBox"></div>
+    <div class="steps">
+      <div class="step"><b>1</b><span>Klik <b>Buat Model</b> → AI Studio kebuka di tab baru</span></div>
+      <div class="step"><b>2</b><span>Di AI Studio: Create API key → Copy</span></div>
+      <div class="step"><b>3</b><span>Balik ke sini → Tempel → langsung chat</span></div>
+    </div>
+    <p class="muted" style="margin-top:12px">Key cuma tersimpan di browser kamu. Nggak dikirim ke mana-mana kecuali ke API Gemini. Tanpa login Google, tanpa install.</p>
+    <button class="btn-mini hidden" id="backToChatBtn" style="margin-top:12px">← Kembali ke Chat</button>
+  </section>
+
+  <!-- CHAT -->
+  <section class="hidden" id="screenChat">
+    <h2>Chat Hydrogen</h2>
+    <p class="muted">Model: <b>gemini-4-hydrogen</b> • Key: <b id="keyState">belum dipasang</b></p>
+    <div class="msgs" id="msgs"></div>
+    <div class="composer-wrap">
+      <div class="attach-menu" id="attachMenu">
+        <button class="btn-mini" id="pickFileBtn">File</button>
+        <button class="btn-mini" id="pickMediaBtn">Foto / Media</button>
+      </div>
+      <div class="attach-chip" id="attachChip"><span id="attachName"></span><button id="clearAttachBtn">✕</button></div>
+      <div class="composer">
+        <button class="btn-plus" id="plusBtn" title="Kirim file atau media">+</button>
+        <input id="chatInput" type="text" placeholder="Tanya apa aja…">
+        <button id="sendBtn">KIRIM</button>
+      </div>
+      <input type="file" id="fileInput" class="hidden" multiple>
+    </div>
+    <div class="history">
+      <span class="chip" id="quickIdea">💡 Ide konten</span>
+    </div>
+  </section>
+
+  <footer>HydroChat Web v1 • Gemini 4 Hydrogen • Key hanya tersimpan di browser kamu</footer>
+</div>
+
+<script>
+'use strict';
+/* HydroChat Web v1 — static, tanpa backend.
+   Key user hanya tersimpan di localStorage browser, dikirim HANYA ke API Gemini.
+   Tidak ada key developer yang ditanam di file ini. */
+
+var API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+var UPLOAD_BASE = 'https://generativelanguage.googleapis.com/upload/v1beta/files';
+var MODEL = 'gemini-4-hydrogen';
+var LS_KEY = 'hydrochat_key';
+var LS_HISTORY = 'hydrochat_history';
+var LS_AVATAR = 'hydrochat_avatar';
+var LS_DARK = 'hydrochat_dark';
+var INLINE_LIMIT = 14 * 1024 * 1024; /* byte mentah; base64 +33% masih di bawah batas inline 20MB */
+var HISTORY_MAX = 50;
+var HISTORY_BYTES = 900 * 1024;
+
+var currentKey = '';
+try { currentKey = localStorage.getItem(LS_KEY) || ''; } catch (e) {}
+var history = loadHistory();
+var attachments = []; /* {kind:'text'|'inline'|'large', name, type, text?, base64?, arrayBuffer?, duration?, file?} */
+var busy = false;
+var animDocs = {}; /* mid -> dokumen HTML animasi */
+var audioMap = {}; /* mid (pesan AI) -> {arrayBuffer, duration, name} */
+
+function $(id) { return document.getElementById(id); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function maskKey(k) { return k ? k.slice(0, 4) + '••••••••' : 'belum dipasang'; }
+
+/* ---------- markdown ringan (escape dulu, baru format) ---------- */
+function md(src) {
+  var blocks = [];
+  var html = esc(src || '');
+  html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, function (m, lang, code) {
+    blocks.push('<pre><code>' + code.replace(/\n$/, '') + '</code></pre>');
+    return '\u0000' + (blocks.length - 1) + '\u0000';
+  });
+  html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  html = html.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  html = html.split(/\n{2,}/).map(function (p) {
+    return '<p>' + p.replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+  html = html.replace(/<p>(<pre>[\s\S]*?<\/pre>)<\/p>/g, '$1');
+  html = html.replace(/\u0000(\d+)\u0000/g, function (m, i) { return blocks[+i] || ''; });
+  return html;
+}
+
+/* ---------- riwayat ---------- */
+function loadHistory() {
+  try {
+    var a = JSON.parse(localStorage.getItem(LS_HISTORY) || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+function saveHistory() {
+  while (history.length > HISTORY_MAX) history.shift();
+  var s = JSON.stringify(history);
+  while (s.length > HISTORY_BYTES && history.length > 1) {
+    history.shift();
+    s = JSON.stringify(history);
+  }
+  try { localStorage.setItem(LS_HISTORY, s); }
+  catch (e) {
+    history = history.slice(Math.ceil(history.length / 2));
+    try { localStorage.setItem(LS_HISTORY, JSON.stringify(history)); } catch (e2) {}
+  }
+}
+
+/* ---------- layar ---------- */
+function showScreen(which) {
+  $('screenSetup').classList.toggle('hidden', which !== 'setup');
+  $('screenChat').classList.toggle('hidden', which !== 'chat');
+  if (which === 'chat') {
+    var last = $('msgs').lastElementChild;
+    if (last) last.scrollIntoView({ block: 'end' });
+  }
+}
+function updateKeyLabels() {
+  var m = maskKey(currentKey);
+  $('keyState').textContent = m;
+  $('keyState2').textContent = m;
+}
+function showErr(msg) {
+  var box = $('errBox');
+  box.textContent = msg || '';
+  box.style.display = msg ? 'block' : 'none';
+}
+
+/* ---------- validasi key (panggilan API nyata) ---------- */
+async function validateKey(key) {
+  var res = await fetch(API_BASE + '/models?key=' + encodeURIComponent(key));
+  if (!res.ok) {
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      throw new Error('Key tidak valid — periksa lagi key dari AI Studio.');
+    }
+    throw new Error('Gagal memeriksa key (HTTP ' + res.status + '). Coba lagi.');
+  }
+  var data = await res.json();
+  var found = (data.models || []).some(function (m) {
+    return m.name === 'models/' + MODEL || (m.name || '').indexOf('/' + MODEL) !== -1;
+  });
+  if (!found) throw new Error('Model ' + MODEL + ' tidak tersedia untuk key ini.');
+  return true;
+}
+
+async function onPasteKey() {
+  if (busy) return;
+  var input = $('keyInput');
+  var val = input.value.trim();
+  if (!val) {
+    try {
+      val = ((await navigator.clipboard.readText()) || '').trim();
+    } catch (e) {
+      showErr('Clipboard tidak bisa dibaca browser — ketik / tempel key secara manual di kolom, lalu tekan TEMPEL lagi.');
+      input.focus();
+      return;
+    }
+    if (val) input.value = val;
+  }
+  if (!val) {
+    showErr('Key masih kosong — salin dulu key-nya dari AI Studio, baru tempel di sini.');
+    return;
+  }
+  if (!/^AIza[0-9A-Za-z\-_]{10,}$/.test(val)) {
+    showErr('Format key tidak dikenal — key Google AI Studio diawali "AIza".');
+    return;
+  }
+  busy = true;
+  $('pasteKeyBtn').disabled = true;
+  $('pasteKeyBtn').textContent = 'CEK…';
+  showErr('');
+  $('okBox').style.display = 'none';
+  try {
+    await validateKey(val);
+    currentKey = val;
+    try { localStorage.setItem(LS_KEY, val); } catch (e) {}
+    input.value = maskKey(val);
+    $('okBox').style.display = 'block';
+    updateKeyLabels();
+    setTimeout(function () { showScreen('chat'); $('chatInput').focus(); }, 700);
+  } catch (err) {
+    showErr(err && err.message ? err.message : 'Key gagal divalidasi.');
+  } finally {
+    busy = false;
+    $('pasteKeyBtn').disabled = false;
+    $('pasteKeyBtn').textContent = 'TEMPEL';
+  }
+}
+
+/* ---------- pesan ---------- */
+function msgActions(m, role) {
+  var row = document.createElement('div');
+  row.className = 'msg-actions';
+  if (role === 'ai') {
+    var c = document.createElement('button');
+    c.className = 'btn-copy';
+    c.textContent = '📋 Salin';
+    c.onclick = function () {
+      var done = function (ok) {
+        c.textContent = ok ? '✓ Disalin' : 'Gagal menyalin';
+        setTimeout(function () { c.textContent = '📋 Salin'; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(m.text || '').then(function () { done(true); }, function () { done(false); });
+      } else { done(false); }
+    };
+    row.appendChild(c);
+  }
+  var del = document.createElement('button');
+  del.className = 'btn-del';
+  del.textContent = '✕ Hapus';
+  del.onclick = function () { deleteMsg(m.id); };
+  row.appendChild(del);
+  return row;
+}
+function deleteMsg(id) {
+  history = history.filter(function (m) { return m.id !== id; });
+  saveHistory();
+  var el = document.querySelector('.msg[data-mid="' + id + '"]');
+  if (el) el.remove();
+  delete animDocs[id];
+  delete audioMap[id];
+}
+function renderUserMsg(m) {
+  var d = document.createElement('div');
+  d.className = 'msg user';
+  d.setAttribute('data-mid', m.id);
+  var small = document.createElement('small');
+  small.textContent = 'KAMU';
+  var body = document.createElement('div');
+  body.className = 'msg-body';
+  body.textContent = m.text || '';
+  d.appendChild(small);
+  d.appendChild(body);
+  if (m.files && m.files.length) {
+    var f = document.createElement('div');
+    f.className = 'file-names';
+    f.textContent = '📎 ' + m.files.join(', ');
+    d.appendChild(f);
+  }
+  d.appendChild(msgActions(m, 'user'));
+  $('msgs').appendChild(d);
+  d.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return d;
+}
+function renderAiMsg(m, streaming) {
+  var d = document.createElement('div');
+  d.className = 'msg ai';
+  d.setAttribute('data-mid', m.id);
+  var small = document.createElement('small');
+  small.textContent = 'HYDROGEN';
+  var body = document.createElement('div');
+  body.className = 'msg-body';
+  if (streaming) { body.textContent = ''; }
+  else { body.innerHTML = md(m.text || ''); }
+  d.appendChild(small);
+  d.appendChild(body);
+  d.appendChild(msgActions(m, 'ai'));
+  var slot = document.createElement('div');
+  slot.className = 'anim-slot';
+  d.appendChild(slot);
+  $('msgs').appendChild(d);
+  if (!streaming) maybeAttachAnim(m, d);
+  d.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return d;
+}
+function renderHistory() {
+  $('msgs').innerHTML = '';
+  if (!history.length) {
+    var w = document.createElement('div');
+    w.className = 'msg ai';
+    var small = document.createElement('small');
+    small.textContent = 'HYDROGEN';
+    var body = document.createElement('div');
+    body.className = 'msg-body';
+    body.textContent = 'Halo bos! Kirim file skill (.md) + file audio buat bikin video motion grafik, atau tanya apa aja.';
+    w.appendChild(small);
+    w.appendChild(body);
+    $('msgs').appendChild(w);
+    return;
+  }
+  history.forEach(function (m) {
+    if (m.role === 'user') renderUserMsg(m);
+    else renderAiMsg(m, false);
+  });
+}
+
+/* ---------- lampiran ---------- */
+function renderAttachChips() {
+  var chip = $('attachChip');
+  if (!attachments.length) { chip.classList.remove('show'); return; }
+  $('attachName').textContent = attachments.map(function (a) { return a.name; }).join(', ');
+  chip.classList.add('show');
+}
+function clearAttach() { attachments = []; renderAttachChips(); }
+function arrayBufferToBase64(buf) {
+  var bytes = new Uint8Array(buf);
+  var bin = '';
+  var CH = 0x8000;
+  for (var i = 0; i < bytes.length; i += CH) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(bin);
+}
+async function processAttachment(file) {
+  var ext = (file.name.split('.').pop() || '').toLowerCase();
+  var isText = ['md', 'txt', 'json', 'csv', 'html', 'css', 'js'].indexOf(ext) !== -1 ||
+    (file.type || '').indexOf('text/') === 0;
+  if (isText) {
+    var text = await file.text();
+    attachments.push({ kind: 'text', name: file.name, type: file.type || 'text/plain', text: text });
+    return;
+  }
+  var buf = await file.arrayBuffer();
+  var isAudio = (file.type || '').indexOf('audio/') === 0;
+  var duration = 0;
+  if (isAudio) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        var ctx = new AC();
+        var ab = await ctx.decodeAudioData(buf.slice(0));
+        duration = ab.duration;
+        ctx.close().catch(function () {});
+      }
+    } catch (e) { /* durasi tidak diketahui — tetap lanjut */ }
+  }
+  if (file.size < INLINE_LIMIT) {
+    attachments.push({
+      kind: 'inline', name: file.name, type: file.type || 'application/octet-stream',
+      base64: arrayBufferToBase64(buf), duration: duration,
+      arrayBuffer: isAudio ? buf : null
+    });
+  } else {
+    attachments.push({
+      kind: 'large', name: file.name, type: file.type || 'application/octet-stream',
+      arrayBuffer: buf, duration: duration, file: file
+    });
+  }
+}
+async function onFilesPicked(list) {
+  var files = Array.prototype.slice.call(list || []);
+  for (var i = 0; i < files.length; i++) {
+    try { await processAttachment(files[i]); }
+    catch (e) { alert('Gagal membaca ' + files[i].name + ': ' + (e && e.message ? e.message : e)); }
+  }
+  renderAttachChips();
+}
+function pickFile(kind) {
+  var fi = $('fileInput');
+  fi.accept = kind === 'media' ? 'image/*,video/*,audio/*' : '';
+  fi.value = '';
+  $('attachMenu').classList.remove('show');
+  fi.click();
+}
+
+/* ---------- Files API (file besar) ---------- */
+async function uploadToFilesAPI(att) {
+  var startRes = await fetch(UPLOAD_BASE + '?key=' + encodeURIComponent(currentKey), {
+    method: 'POST',
+    headers: {
+      'X-Goog-Upload-Protocol': 'resumable',
+      'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': String(att.file.size),
+      'X-Goog-Upload-Header-Content-Type': att.type || 'application/octet-stream',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ file: { displayName: att.name } })
+  });
+  if (!startRes.ok) throw new Error('Files API (mulai upload) gagal: HTTP ' + startRes.status);
+  var uploadUrl = startRes.headers.get('x-goog-upload-url');
+  if (!uploadUrl) throw new Error('Files API tidak mengembalikan URL upload.');
+  var upRes = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: {
+      'X-Goog-Upload-Command': 'upload, finalize',
+      'X-Goog-Upload-Offset': '0',
+      'Content-Type': att.type || 'application/octet-stream'
+    },
+    body: att.arrayBuffer
+  });
+  if (!upRes.ok) throw new Error('Files API (unggah) gagal: HTTP ' + upRes.status);
+  var data = await upRes.json();
+  return { fileUri: data.file.uri, mimeType: data.file.mimeType || att.type };
+}
+
+/* ---------- instruksi motion grafik ---------- */
+function mgInstruction(hasSkill, hasAudio, audioDur) {
+  var s = 'Kamu membantu membuat VIDEO MOTION GRAFIK. ';
+  if (hasSkill) s += 'User melampirkan file skill (.md) — ikuti cara, gaya, dan struktur animasi yang tertulis di skill itu. ';
+  if (hasAudio) {
+    s += 'User melampirkan file audio (narasi/VO)' + (audioDur ? ' berdurasi ' + Math.round(audioDur) + ' detik' : '') + ' — dengarkan isinya, dan buat animasi yang waktunya mengikuti narasi audio tersebut. ';
+  }
+  s += 'Hasilkan SATU dokumen HTML lengkap dan mandiri (semua CSS dan JavaScript inline, tanpa dependensi eksternal) yang berisi animasi motion grafik di <canvas id="mg">. '
+    + 'Aturan wajib: (1) canvas punya id="mg"; atur atribut width/height canvas (mis. 1280x720 atau 720x1280) dan CSS width:100%; height:100%. '
+    + '(2) Sediakan window.__mgRestart() untuk mengulang animasi dari frame 0, dan window.__mgDuration = total detik animasi'
+    + (audioDur ? ' (samakan dengan durasi audio: ' + Math.round(audioDur) + ' detik)' : '')
+    + '. (3) Animasi digerakkan jam internal yang mulai dari 0 saat __mgRestart() dipanggil; adegan berganti mengikuti narasi, sinkron per adegan (bukan per kata). '
+    + '(4) Tampilkan dokumen HTML itu di SATU code block ```html ... ``` dan jangan sertakan dokumen HTML lain. '
+    + 'Di luar code block, jelaskan singkat adegan-demi-adegan beserta waktunya.';
+  return s;
+}
+
+/* ---------- kirim chat (streaming SSE) ---------- */
+async function sendMsg() {
+  if (busy) return;
+  var input = $('chatInput');
+  var text = input.value.trim();
+  if (!text && !attachments.length) return;
+  var atts = attachments.slice();
+  attachments = [];
+  renderAttachChips();
+  input.value = '';
+  var userMsg = { id: uid(), role: 'user', text: text, files: atts.map(function (a) { return a.name; }), ts: Date.now() };
+  history.push(userMsg);
+  saveHistory();
+  renderUserMsg(userMsg);
+  var aiMsg = { id: uid(), role: 'ai', text: '', ts: Date.now() };
+  var bubble = renderAiMsg(aiMsg, true);
+  var bodyEl = bubble.querySelector('.msg-body');
+  busy = true;
+  try {
+    var parts = [];
+    if (text) parts.push({ text: text });
+    var hasSkill = false, hasAudio = false, audioDur = 0, pendingAudio = null;
+    for (var i = 0; i < atts.length; i++) {
+      var a = atts[i];
+      if (a.kind === 'text') {
+        parts.push({ text: '[Lampiran: ' + a.name + ']\n```\n' + a.text + '\n```' });
+        if (/\.md$/i.test(a.name)) hasSkill = true;
+      } else if (a.kind === 'inline') {
+        parts.push({ inlineData: { mimeType: a.type, data: a.base64 } });
+        if (a.type.indexOf('audio/') === 0) {
+          hasAudio = true; audioDur = a.duration || 0;
+          if (a.arrayBuffer) pendingAudio = { arrayBuffer: a.arrayBuffer, duration: a.duration || 0, name: a.name };
+        }
+      } else if (a.kind === 'large') {
+        var up = await uploadToFilesAPI(a);
+        parts.push({ fileData: { mimeType: up.mimeType, fileUri: up.fileUri } });
+        if (a.type.indexOf('audio/') === 0) {
+          hasAudio = true; audioDur = a.duration || 0;
+          if (a.arrayBuffer) pendingAudio = { arrayBuffer: a.arrayBuffer, duration: a.duration || 0, name: a.name };
+        }
+      }
+    }
+    var reqBody = { contents: [{ role: 'user', parts: parts }] };
+    if (hasSkill || hasAudio) {
+      reqBody.systemInstruction = { parts: [{ text: mgInstruction(hasSkill, hasAudio, audioDur) }] };
+    }
+    reqBody.generationConfig = { temperature: 0.7 };
+    var res = await fetch(
+      API_BASE + '/models/' + MODEL + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(currentKey),
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reqBody) }
+    );
+    if (!res.ok) {
+      var detail = '';
+      try {
+        var ej = await res.json();
+        detail = ej.error && ej.error.message ? ' — ' + ej.error.message : '';
+      } catch (e) {}
+      throw new Error('Gemini menolak permintaan (HTTP ' + res.status + ')' + detail);
+    }
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buf = '', full = '', gotAny = false;
+    while (true) {
+      var step = await reader.read();
+      if (step.done) break;
+      buf += decoder.decode(step.value, { stream: true });
+      var nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        var line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (line.indexOf('data:') === 0) {
+          var json = line.slice(5).trim();
+          if (!json) continue;
+          try {
+            var obj = JSON.parse(json);
+            var cand = (obj.candidates || [])[0];
+            var t = cand && cand.content && cand.content.parts
+              ? cand.content.parts.map(function (p) { return p.text || ''; }).join('')
+              : '';
+            if (t) {
+              full += t;
+              gotAny = true;
+              bodyEl.textContent = full;
+              bodyEl.scrollIntoView({ behavior: 'auto', block: 'end' });
+            }
+          } catch (e) { /* potongan JSON belum lengkap — abaikan */ }
+        }
+      }
+    }
+    if (!gotAny && !full) throw new Error('Hydrogen mengembalikan jawaban kosong.');
+    aiMsg.text = full;
+    if (pendingAudio) {
+      audioMap[aiMsg.id] = pendingAudio;
+      aiMsg.hasAudio = true;
+    }
+    history.push(aiMsg);
+    saveHistory();
+    bodyEl.innerHTML = md(full);
+    maybeAttachAnim(aiMsg, bubble);
+    bubble.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  } catch (err) {
+    bodyEl.innerHTML = '<span style="color:var(--red);font-weight:700">✕ ' + esc(err && err.message ? err.message : 'Terjadi kesalahan.') + '</span>';
+    aiMsg.text = '';
+  } finally {
+    busy = false;
+  }
+}
+
+/* ---------- deteksi + panel preview animasi ---------- */
+function detectAnimHtml(text) {
+  var re = /```(?:html|HTML)\s*\n?([\s\S]*?)```/g;
+  var match;
+  while ((match = re.exec(text)) !== null) {
+    if (/<canvas[^>]*id=["']mg["']/.test(match[1])) return match[1];
+  }
+  re = /```(?:html|HTML)\s*\n?([\s\S]*?)```/g;
+  while ((match = re.exec(text)) !== null) {
+    if (/<canvas/.test(match[1])) return match[1];
+  }
+  return null;
+}
+function maybeAttachAnim(m, bubbleEl) {
+  var htmlDoc = detectAnimHtml(m.text || '');
+  if (!htmlDoc) return;
+  animDocs[m.id] = htmlDoc;
+  var slot = bubbleEl.querySelector('.anim-slot');
+  if (!slot) return;
+  slot.innerHTML = '';
+  slot.appendChild(buildAnimPanel(m.id, htmlDoc));
+}
+function restartAnimAsync(iframe) {
+  return new Promise(function (resolve) {
+    var done = false;
+    var finish = function () { if (!done) { done = true; resolve(); } };
+    try {
+      var w = iframe.contentWindow;
+      if (w && typeof w.__mgRestart === 'function') {
+        w.__mgRestart();
+        setTimeout(finish, 60);
+        return;
+      }
+    } catch (e) {}
+    var onLoad = function () {
+      iframe.removeEventListener('load', onLoad);
+      setTimeout(finish, 120);
+    };
+    iframe.addEventListener('load', onLoad);
+    var doc = iframe.srcdoc;
+    iframe.srcdoc = '';
+    setTimeout(function () { iframe.srcdoc = doc; }, 30);
+    setTimeout(finish, 3000);
+  });
+}
+function getAnimDuration(win, audio) {
+  var d = 0;
+  try {
+    if (win && typeof win.__mgDuration === 'number' && isFinite(win.__mgDuration) && win.__mgDuration > 0) {
+      d = win.__mgDuration;
+    }
+  } catch (e) {}
+  if (!d && audio && audio.duration) d = audio.duration;
+  if (!d || d > 300) d = 10;
+  return Math.ceil(d);
+}
+function buildAnimPanel(mid, htmlDoc) {
+  var wrap = document.createElement('div');
+  wrap.className = 'anim-panel';
+  var title = document.createElement('div');
+  title.className = 'anim-title';
+  title.textContent = '▶ Preview Animasi';
+  wrap.appendChild(title);
+  var frame = document.createElement('div');
+  frame.className = 'anim-frame';
+  var iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  iframe.setAttribute('title', 'Preview animasi');
+  frame.appendChild(iframe);
+  wrap.appendChild(frame);
+  var row = document.createElement('div');
+  row.className = 'anim-row';
+  var replay = document.createElement('button');
+  replay.className = 'btn-mini';
+  replay.textContent = '↻ Putar Ulang';
+  var exp = document.createElement('button');
+  exp.className = 'btn-mini btn-gold-mini';
+  exp.textContent = '⬇ Export Video (WebM)';
+  row.appendChild(replay);
+  row.appendChild(exp);
+  wrap.appendChild(row);
+  var status = document.createElement('div');
+  status.className = 'anim-status';
+  wrap.appendChild(status);
+  iframe.srcdoc = htmlDoc;
+  replay.onclick = function () {
+    status.textContent = '';
+    restartAnimAsync(iframe);
+  };
+  exp.onclick = function () { exportAnim(mid, iframe, exp, status); };
+  return wrap;
+}
+
+/* ---------- export video WebM (canvas + audio) ---------- */
+async function exportAnim(mid, iframe, btn, statusEl) {
+  if (btn.disabled) return;
+  var fail = function (msg) { statusEl.textContent = '✕ ' + msg; };
+  if (!window.MediaRecorder) { fail('Browser ini tidak mendukung MediaRecorder.'); return; }
+  btn.disabled = true;
+  statusEl.textContent = 'Menyiapkan rekaman…';
+  var audio = audioMap[mid] || null;
+  var msg = null;
+  for (var i = 0; i < history.length; i++) { if (history[i].id === mid) { msg = history[i]; break; } }
+  var hadAudio = !!(msg && msg.hasAudio);
+  try {
+    await restartAnimAsync(iframe);
+    var canvas = null, win = null;
+    try {
+      win = iframe.contentWindow;
+      canvas = iframe.contentDocument.getElementById('mg');
+    } catch (e) {}
+    if (!canvas) { fail('Canvas #mg tidak ditemukan di dokumen animasi.'); return; }
+    var dur = getAnimDuration(win, audio);
+    var vStream = canvas.captureStream(30);
+    var tracks = vStream.getVideoTracks().slice();
+    var audioCtx = null, source = null;
+    if (audio && audio.arrayBuffer) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await audioCtx.resume();
+      var decoded = await audioCtx.decodeAudioData(audio.arrayBuffer.slice(0));
+      var dest = audioCtx.createMediaStreamDestination();
+      source = audioCtx.createBufferSource();
+      source.buffer = decoded;
+      source.connect(dest);
+      source.connect(audioCtx.destination);
+      tracks.push.apply(tracks, dest.stream.getAudioTracks());
+    }
+    var stream = new MediaStream(tracks);
+    var mime = '';
+    ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].some(function (m) {
+      try { if (MediaRecorder.isTypeSupported(m)) { mime = m; return true; } } catch (e) {}
+      return false;
+    });
+    var rec = new MediaRecorder(stream, mime
+      ? { mimeType: mime, videoBitsPerSecond: 8000000 }
+      : { videoBitsPerSecond: 8000000 });
+    var chunks = [];
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    var stopped = new Promise(function (res) { rec.onstop = res; });
+    if (source) source.start(0);
+    rec.start(250);
+    var t0 = Date.now();
+    var tick = setInterval(function () {
+      var s = Math.min(dur, Math.floor((Date.now() - t0) / 1000));
+      statusEl.textContent = 'Merekam… ' + s + ' / ' + dur + ' dtk — jangan pindah tab';
+    }, 500);
+    await sleep(dur * 1000);
+    clearInterval(tick);
+    if (rec.state !== 'inactive') rec.stop();
+    await stopped;
+    if (source) { try { source.stop(); } catch (e) {} }
+    if (audioCtx) { audioCtx.close().catch(function () {}); }
+    var blob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+    if (!blob.size) { fail('Rekaman kosong — coba putar ulang preview dulu, lalu export lagi.'); return; }
+    var a = document.createElement('a');
+    var stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'hydrochat-motion-' + stamp + '.webm';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    var note = '✓ Video WebM terunduh (' + (blob.size / 1024 / 1024).toFixed(1) + ' MB).';
+    if (hadAudio && !audio) note += ' (tanpa suara — audio asli tidak tersimpan setelah reload; kirim ulang audio untuk export bersuara.)';
+    statusEl.textContent = note;
+  } catch (err) {
+    fail('Export gagal: ' + (err && err.message ? err.message : err));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- avatar ---------- */
+function setAvatar(dataUrl) {
+  var box = $('avatarBox');
+  if (dataUrl) {
+    box.innerHTML = '<img src="' + dataUrl + '" alt="Foto profil"><span class="plus">+</span>';
+  }
+}
+function onAvatarPicked(file) {
+  if (!file) return;
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function () {
+    var size = 128;
+    var c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    var ctx = c.getContext('2d');
+    var s = Math.min(img.width, img.height);
+    ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+    URL.revokeObjectURL(url);
+    var dataUrl = c.toDataURL('image/jpeg', 0.85);
+    try { localStorage.setItem(LS_AVATAR, dataUrl); } catch (e) {}
+    setAvatar(dataUrl);
+  };
+  img.onerror = function () { URL.revokeObjectURL(url); };
+  img.src = url;
+}
+
+/* ---------- mode gelap / panel setup ---------- */
+function applyDark(on) {
+  document.body.classList.toggle('dark', on);
+  $('darkToggle').textContent = on ? '☀' : '☾';
+  try { localStorage.setItem(LS_DARK, on ? '1' : '0'); } catch (e) {}
+}
+function goSetup() {
+  $('expandPanel').classList.remove('show');
+  $('backToChatBtn').classList.toggle('hidden', !currentKey);
+  showScreen('setup');
+}
+function clearKey() {
+  currentKey = '';
+  try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  history = [];
+  try { localStorage.removeItem(LS_HISTORY); } catch (e) {}
+  animDocs = {};
+  audioMap = {};
+  $('msgs').innerHTML = '';
+  $('keyInput').value = '';
+  $('okBox').style.display = 'none';
+  showErr('');
+  updateKeyLabels();
+  $('expandPanel').classList.remove('show');
+  showScreen('setup');
+}
+
+/* ---------- init ---------- */
+function init() {
+  var dark = false;
+  try { dark = localStorage.getItem(LS_DARK) === '1'; } catch (e) {}
+  applyDark(dark);
+  try {
+    var av = localStorage.getItem(LS_AVATAR);
+    if (av) setAvatar(av);
+  } catch (e) {}
+  updateKeyLabels();
+  if (currentKey) {
+    $('keyInput').value = maskKey(currentKey);
+    showScreen('chat');
+    renderHistory();
+  } else {
+    showScreen('setup');
+  }
+  $('makeModelBtn').addEventListener('click', function () {
+    window.open('https://aistudio.google.com/app/apikey', '_blank');
+  });
+  $('pasteKeyBtn').addEventListener('click', onPasteKey);
+  $('keyInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') onPasteKey();
+  });
+  $('keyInput').addEventListener('focus', function () {
+    if (currentKey && this.value === maskKey(currentKey)) this.value = '';
+  });
+  $('keyInput').addEventListener('paste', function () {
+    var self = this;
+    setTimeout(function () { if (self.value.trim()) onPasteKey(); }, 50);
+  });
+  $('darkToggle').addEventListener('click', function () {
+    applyDark(!document.body.classList.contains('dark'));
+  });
+  $('burgerBtn').addEventListener('click', function () {
+    $('expandPanel').classList.toggle('show');
+  });
+  $('avatarBox').addEventListener('click', function () { $('avatarInput').click(); });
+  $('avatarInput').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) onAvatarPicked(f);
+    e.target.value = '';
+  });
+  $('changeKeyBtn').addEventListener('click', goSetup);
+  $('clearKeyBtn').addEventListener('click', clearKey);
+  $('backToChatBtn').addEventListener('click', function () { showScreen('chat'); });
+  $('plusBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    $('attachMenu').classList.toggle('show');
+  });
+  $('pickFileBtn').addEventListener('click', function () { pickFile('file'); });
+  $('pickMediaBtn').addEventListener('click', function () { pickFile('media'); });
+  $('fileInput').addEventListener('change', function (e) {
+    onFilesPicked(e.target.files);
+    e.target.value = '';
+  });
+  $('clearAttachBtn').addEventListener('click', clearAttach);
+  $('sendBtn').addEventListener('click', sendMsg);
+  $('chatInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') sendMsg();
+  });
+  $('quickIdea').addEventListener('click', function () {
+    $('chatInput').value = 'Bikinin ide konten Wondra dong';
+    sendMsg();
+  });
+}
+init();
+</script>
+</body>
+</html>
