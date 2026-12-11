@@ -156,7 +156,7 @@
     <p>Tekan <b>Buat Model</b>, bikin API key di AI Studio, terus tempel di kolom bawah. Beres — langsung chat.</p>
     <button class="btn-gold" id="makeModelBtn">★ BUAT MODEL ★</button>
     <div class="keyrow">
-      <input id="keyInput" type="text" placeholder="AIza••••••••••••••••••••" autocomplete="off" spellcheck="false">
+      <input id="keyInput" type="text" placeholder="Tempel API key di sini" autocomplete="off" spellcheck="false">
       <button class="btn-mini" id="pasteKeyBtn">TEMPEL</button>
     </div>
     <div class="ok" id="okBox">✓ Key tersimpan di browser kamu. Lanjut ke Chat!</div>
@@ -325,8 +325,8 @@ async function onPasteKey() {
     showErr('Key masih kosong — salin dulu key-nya dari AI Studio, baru tempel di sini.');
     return;
   }
-  if (!/^AIza[0-9A-Za-z\-_]{10,}$/.test(val)) {
-    showErr('Format key tidak dikenal — key Google AI Studio diawali "AIza".');
+  if (!/^(AIza[0-9A-Za-z\-_]{10,}|AQ\.[0-9A-Za-z\-_.]{10,})$/.test(val)) {
+    showErr('Format key tidak dikenal — key Google AI Studio diawali "AIza" atau "AQ.".');
     return;
   }
   busy = true;
