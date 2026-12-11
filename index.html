@@ -215,7 +215,7 @@ var HISTORY_BYTES = 900 * 1024;
 
 var currentKey = '';
 try { currentKey = localStorage.getItem(LS_KEY) || ''; } catch (e) {}
-var history = loadHistory();
+var chatHistory = loadHistory();
 var attachments = []; /* {kind:'text'|'inline'|'large', name, type, text?, base64?, arrayBuffer?, duration?, file?} */
 var busy = false;
 var animDocs = {}; /* mid -> dokumen HTML animasi */
@@ -257,16 +257,16 @@ function loadHistory() {
   } catch (e) { return []; }
 }
 function saveHistory() {
-  while (history.length > HISTORY_MAX) history.shift();
-  var s = JSON.stringify(history);
-  while (s.length > HISTORY_BYTES && history.length > 1) {
-    history.shift();
-    s = JSON.stringify(history);
+  while (chatHistory.length > HISTORY_MAX) chatHistory.shift();
+  var s = JSON.stringify(chatHistory);
+  while (s.length > HISTORY_BYTES && chatHistory.length > 1) {
+    chatHistory.shift();
+    s = JSON.stringify(chatHistory);
   }
   try { localStorage.setItem(LS_HISTORY, s); }
   catch (e) {
-    history = history.slice(Math.ceil(history.length / 2));
-    try { localStorage.setItem(LS_HISTORY, JSON.stringify(history)); } catch (e2) {}
+    chatHistory = chatHistory.slice(Math.ceil(chatHistory.length / 2));
+    try { localStorage.setItem(LS_HISTORY, JSON.stringify(chatHistory)); } catch (e2) {}
   }
 }
 
@@ -378,7 +378,7 @@ function msgActions(m, role) {
   return row;
 }
 function deleteMsg(id) {
-  history = history.filter(function (m) { return m.id !== id; });
+  chatHistory = chatHistory.filter(function (m) { return m.id !== id; });
   saveHistory();
   var el = document.querySelector('.msg[data-mid="' + id + '"]');
   if (el) el.remove();
@@ -430,7 +430,7 @@ function renderAiMsg(m, streaming) {
 }
 function renderHistory() {
   $('msgs').innerHTML = '';
-  if (!history.length) {
+  if (!chatHistory.length) {
     var w = document.createElement('div');
     w.className = 'msg ai';
     var small = document.createElement('small');
@@ -443,7 +443,7 @@ function renderHistory() {
     $('msgs').appendChild(w);
     return;
   }
-  history.forEach(function (m) {
+  chatHistory.forEach(function (m) {
     if (m.role === 'user') renderUserMsg(m);
     else renderAiMsg(m, false);
   });
@@ -576,7 +576,7 @@ async function sendMsg() {
   renderAttachChips();
   input.value = '';
   var userMsg = { id: uid(), role: 'user', text: text, files: atts.map(function (a) { return a.name; }), ts: Date.now() };
-  history.push(userMsg);
+  chatHistory.push(userMsg);
   saveHistory();
   renderUserMsg(userMsg);
   var aiMsg = { id: uid(), role: 'ai', text: '', ts: Date.now() };
@@ -660,7 +660,7 @@ async function sendMsg() {
       audioMap[aiMsg.id] = pendingAudio;
       aiMsg.hasAudio = true;
     }
-    history.push(aiMsg);
+    chatHistory.push(aiMsg);
     saveHistory();
     bodyEl.innerHTML = md(full);
     maybeAttachAnim(aiMsg, bubble);
@@ -775,7 +775,7 @@ async function exportAnim(mid, iframe, btn, statusEl) {
   statusEl.textContent = 'Menyiapkan rekaman…';
   var audio = audioMap[mid] || null;
   var msg = null;
-  for (var i = 0; i < history.length; i++) { if (history[i].id === mid) { msg = history[i]; break; } }
+  for (var i = 0; i < chatHistory.length; i++) { if (chatHistory[i].id === mid) { msg = chatHistory[i]; break; } }
   var hadAudio = !!(msg && msg.hasAudio);
   try {
     await restartAnimAsync(iframe);
@@ -887,7 +887,7 @@ function goSetup() {
 function clearKey() {
   currentKey = '';
   try { localStorage.removeItem(LS_KEY); } catch (e) {}
-  history = [];
+  chatHistory = [];
   try { localStorage.removeItem(LS_HISTORY); } catch (e) {}
   animDocs = {};
   audioMap = {};
